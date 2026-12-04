@@ -1,0 +1,23 @@
+import Shell from '@/components/Shell';
+import RecommendClient from '@/components/RecommendClient';
+import { aiReady } from '@/lib/ai';
+import { ensureStarterData } from '@/lib/starter-data';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'AI 향 추천 — 네블' };
+
+export default async function RecommendPage() {
+  await ensureStarterData();
+  const ready = await aiReady();
+  return (
+    <Shell>
+      <section className="ptop">
+        <h1 className="kr-serif rv">내게 맞는<br /><em>향 찾기</em></h1>
+        <p className="aside rv">{ready
+          ? '쓰는 장면과 좋아하는 향 계열, 원하는 세기를 알려 주세요. AI가 네블 상품 중 가장 어울리는 하나를 이유와 함께 골라 드려요.'
+          : 'AI 추천은 준비 중이라 상품에서 직접 고르세요.'}</p>
+      </section>
+      <div className="pbody rv"><RecommendClient ready={ready} /></div>
+    </Shell>
+  );
+}

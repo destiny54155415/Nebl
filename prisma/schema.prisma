@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders  Order[]
+  carts   CartItem[]
+  reviews Review[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  tagline     String   @default("")
+  // MySQL: TEXT/BLOB cannot have a DEFAULT — pass "" from app code on create
+  description String   @db.Text
+  scentFamily String   @default("")
+  kind        String   @default("refill")
+  volume      String   @default("")
+  price       Int
+  stock       Int      @default(0)
+  imageUrl    String   @default("")
+  ingredients String   @db.Text
+  usage       String   @db.Text
+  caution     String   @db.Text
+  isPublished Boolean  @default(true)
+  isFeatured  Boolean  @default(false)
+  isSample    Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  options    ProductOption[]
+  reviews    Review[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+  restocks   RestockRequest[]
+}
+
+model ProductOption {
+  id              String  @id @default(cuid())
+  productId       String
+  product         Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label           String
+  additionalPrice Int     @default(0)
+  stock           Int     @default(0)
+
+  @@index([productId])
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  optionId  String?
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Order {
+  id            String   @id @default(cuid())
+  no            String   @unique
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  title         String
+  total         Int
+  status        String   @default("pending")
+  shipName      String
+  shipPhone     String
+  shipAddress   String
+  shipMemo      String   @default("")
+  giftMessage   String   @default("")
+  trackingNo    String   @default("")
+  stockReleased Boolean  @default(false)
+  paidAt        DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  items OrderItem[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product @relation(fields: [productId], references: [id])
+  optionId    String?
+  name        String
+  optionLabel String  @default("")
+  imageUrl    String  @default("")
+  unitPrice   Int
+  quantity    Int
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  orderId    String?
+  authorName String
+  rating     Int
+  content    String   @db.Text
+  reply      String   @default("")
+  isHidden   Boolean  @default(false)
+  isSample   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, productId, orderId])
+  @@index([productId])
+}
+
+model RestockRequest {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  email     String
+  createdAt DateTime @default(now())
+
+  @@unique([productId, email])
+  @@index([productId])
+}
+
+model AiRecommendLog {
+  id             String   @id @default(cuid())
+  userId         String?
+  inputSurvey    String   @db.Text
+  resultProducts String   @db.Text
+  createdAt      DateTime @default(now())
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model PaymentOrder {
+  id          String    @id @default(cuid())
+  mxIssueNo   String    @unique
+  mxIssueDate String
+  amount      Int
+  orderName   String
+  ref         String?
+  test        Boolean   @default(true)
+  status      String    @default("PENDING")
+  fdTid       String?
+  approvingAt DateTime?
+  tid         String?   @unique
+  paidAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([ref])
+}
+
+model StarterSeed {
+  key       String   @id
+  createdAt DateTime @default(now())
+}
+
+model RateHit {
+  id        String   @id @default(cuid())
+  bucket    String
+  createdAt DateTime @default(now())
+
+  @@index([bucket, createdAt])
+}
