@@ -99,7 +99,7 @@ export async function askAI(feature: FeatureKey, prompt: string, opts?: { draftS
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model,
-          max_completion_tokens: ***REDACTED***,
+          max_completion_tokens: MAX_OUTPUT_TOKENS,
           ...(/^(gpt-([5-9]|\d{2,})|o\d)/.test(model) && !/chat/.test(model) ? { reasoning_effort: 'low' } : {}),
           messages: [...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: prompt }],
         }),
@@ -119,7 +119,7 @@ export async function askAI(feature: FeatureKey, prompt: string, opts?: { draftS
           headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json' },
           body: JSON.stringify({
             model,
-            max_tokens: ***REDACTED***,
+            max_tokens: MAX_OUTPUT_TOKENS,
             ...(effort ? { output_config: { effort: 'low' } } : {}),
             ...(system ? { system } : {}),
             messages: [{ role: 'user', content: prompt }],
