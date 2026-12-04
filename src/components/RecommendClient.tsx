@@ -86,7 +86,7 @@ export default function RecommendClient({ ready }: { ready: boolean }) {
         <p style={{ margin: '12px 0 18px', fontSize: 15 }}>
           AI 기능 준비 중 · 상품에서 직접 골라 보세요
         </p>
-        <p className="muted" style={{ fontSize: 13, marginBottom: 18 }}>
+        <p className="muted" style={{ fontSize: 15, marginBottom: 18 }}>
           관리자가 Gemini·OpenAI·Claude 키를 연결하면 장면·향 계열·세기를 알려 주시는 대로 네블 상품을 추천해 드려요.
         </p>
         <Link href="/products" className="btn-o btn-ink">
@@ -183,12 +183,12 @@ export default function RecommendClient({ ready }: { ready: boolean }) {
                     </Link>
                   </h2>
                   {p.tagline && (
-                    <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>
+                    <p className="muted" style={{ fontSize: 15, marginTop: 4 }}>
                       {p.tagline}
                     </p>
                   )}
                   {p.reason && (
-                    <p className="d" style={{ fontSize: 14 }}>
+                    <p className="d" style={{ fontSize: 15 }}>
                       {p.reason}
                     </p>
                   )}
@@ -196,7 +196,7 @@ export default function RecommendClient({ ready }: { ready: boolean }) {
                     <span className="price">{won(p.price)}</span>
                     <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                       {added[p.id] && (
-                        <span className="muted" style={{ fontSize: 12 }}>
+                        <span className="muted" style={{ fontSize: 15 }}>
                           {added[p.id]}
                         </span>
                       )}
@@ -214,7 +214,7 @@ export default function RecommendClient({ ready }: { ready: boolean }) {
               </article>
             );
           })}
-          <p className="muted" style={{ fontSize: 11, marginTop: 24 }}>
+          <p className="muted" style={{ fontSize: 15, marginTop: 24 }}>
             추천은 설문을 바탕으로 네블 판매 상품만 골라 드려요. 옵션이 있는 상품은 상품 페이지에서 골라 담을 수 있어요.
             {result.via === 'heuristic' ? ' (연결이 불안정해 취향 매칭으로 골랐어요.)' : ''}
           </p>
