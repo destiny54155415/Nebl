@@ -15,7 +15,7 @@ const box: CSSProperties = {
   background: '#f2eee4',
 };
 const brand: CSSProperties = {
-  fontSize: 11,
+  fontSize: 15,
   letterSpacing: '0.28em',
   textTransform: 'uppercase',
   opacity: 0.55,
@@ -31,7 +31,7 @@ const body: CSSProperties = {
 };
 const btn: CSSProperties = {
   font: 'inherit',
-  fontSize: 14,
+  fontSize: 15,
   color: 'inherit',
   background: 'transparent',
   border: '1px solid currentColor',

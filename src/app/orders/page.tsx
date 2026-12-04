@@ -49,9 +49,9 @@ export default async function OrdersPage() {
                 className="fq"
                 style={{ border: 0, marginTop: 8 }}>
                 <summary
-                  style={{ padding: '10px 0', fontSize: 12 }}>주문 상세 · 배송 현황</summary>
+                  style={{ padding: '10px 0', fontSize: 15 }}>주문 상세 · 배송 현황</summary>
                 <div
-                  style={{ fontSize: 13, lineHeight: 1.9 }}>
+                  style={{ fontSize: 15, lineHeight: 1.9 }}>
                   {o.items.map((i) => (
                     <div
                       key={i.id}

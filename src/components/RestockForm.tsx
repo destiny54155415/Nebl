@@ -55,7 +55,7 @@ export default function RestockForm({ productId }: { productId: string }) {
       {msg && <p
         className="err"
         role="alert"
-        style={{ fontSize: 12 }}>{msg}</p>}
+        style={{ fontSize: 15 }}>{msg}</p>}
       <p className="note">입력한 이메일은 재입고 안내에만 쓰여요.</p>
     </form>
   );

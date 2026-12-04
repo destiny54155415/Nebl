@@ -153,14 +153,14 @@ export default function RecommendClient({ ready }: { ready: boolean }) {
                   style={{ fontSize: 'clamp(30px,3.6vw,48px)' }}>{p.name}</h2>
                 {p.reason && <p
                   className="d"
-                  style={{ fontSize: 14 }}>{p.reason}</p>}
+                  style={{ fontSize: 15 }}>{p.reason}</p>}
                 <div className="lc-bottom">
                   <span className="price">{won(p.price)}</span>
                   <div
                     style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                     {added[p.id] && <span
                       className="muted"
-                      style={{ fontSize: 12 }}>{added[p.id]}</span>}
+                      style={{ fontSize: 15 }}>{added[p.id]}</span>}
                     <button
                       type="button"
                       className="btn-s"
@@ -172,7 +172,7 @@ export default function RecommendClient({ ready }: { ready: boolean }) {
           ))}
           <p
             className="muted"
-            style={{ fontSize: 11, marginTop: 24 }}>추천은 AI가 설문을 바탕으로 만들어요. 옵션이 있는 상품은 상품 페이지에서 골라 담을 수 있어요.</p>
+            style={{ fontSize: 15, marginTop: 24 }}>추천은 AI가 설문을 바탕으로 만들어요. 옵션이 있는 상품은 상품 페이지에서 골라 담을 수 있어요.</p>
         </div>
       )}
     </div>

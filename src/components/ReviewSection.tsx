@@ -109,7 +109,7 @@ export default function ReviewSection({ productId }: { productId: string }) {
         className={msg.includes('고마워') ? 'okmsg' : 'err'}>{msg}</p>}
       {!canReview && <p
         className="muted"
-        style={{ fontSize: 12 }}>후기는 배송이 완료된 구매 고객만 쓸 수 있어요.</p>}
+        style={{ fontSize: 15 }}>후기는 배송이 완료된 구매 고객만 쓸 수 있어요.</p>}
       <div className="rv-list">
         {loaded && reviews.length === 0 && <p
           className="muted"
