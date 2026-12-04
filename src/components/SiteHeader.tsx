@@ -7,7 +7,7 @@ import { CART_EVENT, guestCount } from '@/lib/guest-cart';
 
 type Sess = { user: { name: string | null; email: string } | null; cartCount: number };
 
-export default function SiteHeader({ tone = 'ink', menuPhoto }: { tone?: 'photo' | 'ink'; menuPhoto: string }) {
+export default function SiteHeader({ tone = 'ink', menuPhoto, aiReady = false }: { tone?: 'photo' | 'ink'; menuPhoto: string; aiReady?: boolean }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [sess, setSess] = useState<Sess>({ user: null, cartCount: 0 });
   const [guestN, setGuestN] = useState(0);
@@ -48,10 +48,10 @@ export default function SiteHeader({ tone = 'ink', menuPhoto }: { tone?: 'photo'
     router.refresh();
   };
 
-  const links: { href: string; label: string }[] = [
+  const links: { href: string; label: string; disabled?: boolean }[] = [
     { href: '/', label: '홈' },
     { href: '/products', label: '상품' },
-    { href: '/ai-recommend', label: 'AI 향 추천 (준비 중)' },
+    { href: '/ai-recommend', label: aiReady ? 'AI 향 추천' : 'AI 향 추천 (준비 중)', disabled: !aiReady },
     { href: '/wishlist', label: '관심 상품' },
     { href: '/cart', label: '장바구니' },
     { href: sess.user ? '/orders' : '/auth', label: sess.user ? '주문 내역' : '로그인' },
@@ -62,9 +62,11 @@ export default function SiteHeader({ tone = 'ink', menuPhoto }: { tone?: 'photo'
     <>
       <header
         className={`hdr ${tone === 'ink' ? 'ink' : ''}`}>
-        <Link
-          href="/products"
-          className="l">SHOP · AI 준비 중 ↗</Link>
+        {aiReady ? (
+          <Link href="/ai-recommend" className="l">SHOP · AI 향 추천 ↗</Link>
+        ) : (
+          <span className="l" aria-disabled="true">SHOP · AI 준비 중</span>
+        )}
         <Link
           href="/"
           className="brand"
@@ -123,14 +125,19 @@ export default function SiteHeader({ tone = 'ink', menuPhoto }: { tone?: 'photo'
             <button type="submit" aria-label="검색">⌕</button>
           </form>
           <nav className="menu-links">
-            {links.map((l, i) => (
-              <Link
-                key={l.href + l.label}
-                href={l.href}>
-                <span>{String(i + 1).padStart(2, '0')}</span>
-                {l.label}
-              </Link>
-            ))}
+            {links.map((l, i) =>
+              l.disabled ? (
+                <span key={l.href + l.label} aria-disabled="true">
+                  <span>{String(i + 1).padStart(2, '0')}</span>
+                  {l.label}
+                </span>
+              ) : (
+                <Link key={l.href + l.label} href={l.href}>
+                  <span>{String(i + 1).padStart(2, '0')}</span>
+                  {l.label}
+                </Link>
+              ),
+            )}
             {sess.user && (
               <a
                 href="#logout"

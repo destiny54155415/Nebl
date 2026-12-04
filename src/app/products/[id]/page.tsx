@@ -11,6 +11,7 @@ import { KIND_LABEL, won } from '@/lib/shop';
 import { SHIP_LINE } from '@/lib/format';
 import RecentViewed from '@/components/RecentViewed';
 import { ensureStarterData } from '@/lib/starter-data';
+import { aiReady } from '@/lib/ai';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await ensureStarterData();
+  const ready = await aiReady();
   const p = await prisma.product.findFirst({ where: { id, isPublished: true }, include: { options: { orderBy: { additionalPrice: 'asc' } } } });
   if (!p) notFound();
   // device / set: no oil ingredients or scent facts — only the refill shows them
@@ -133,6 +135,11 @@ export default async function ProductDetail({ params }: { params: Promise<{ id: 
               basePrice={p.price}
               stock={p.stock}
               options={p.options.map((o) => ({ id: o.id, label: o.label, additionalPrice: o.additionalPrice, stock: o.stock }))} />
+            {ready && (
+              <p className="muted" style={{ fontSize: 13, marginTop: 14 }}>
+                다른 향이 궁금하면 <Link href="/ai-recommend" className="tlink">AI 향 추천</Link>에서 장면·계열·세기로 골라 보세요.
+              </p>
+            )}
             <div className="infobox safebuy">
               <div className="cap">안심 구매</div>
               <ul className="sum3">
