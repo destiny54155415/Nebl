@@ -27,7 +27,7 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
           <div className="formgrid">
             <div className="eyebrow">주문번호 {order.no}</div>
             <p
-              style={{ margin: 0, fontSize: 13 }}>
+              style={{ margin: 0, fontSize: 15 }}>
               받는 분 {order.shipName} · {order.shipPhone}<br />{order.shipAddress}{order.shipMemo ? ` (${order.shipMemo})` : ''}
               {order.giftMessage && <><br />선물 메시지: {order.giftMessage}</>}
             </p>
@@ -38,7 +38,7 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
               label={test ? '테스트 결제하기' : '결제하기'} />
             <p
               className="muted"
-              style={{ fontSize: 12, margin: 0 }}>결제가 끝나면 주문 내역에서 상태가 바뀌어요. 2시간 안에 결제하지 않으면 주문이 자동으로 취소돼요.</p>
+              style={{ fontSize: 15, margin: 0 }}>결제가 끝나면 주문 내역에서 상태가 바뀌어요. 2시간 안에 결제하지 않으면 주문이 자동으로 취소돼요.</p>
             <div><CancelOrderButton
               orderId={order.id}
               redirectTo="/orders" /></div>

@@ -10,7 +10,7 @@ export default function WishlistPage() {
       <div className="pbody">
         <p
           className="muted"
-          style={{ margin: '0 0 28px', fontSize: 13 }}>♡를 누른 상품은 이 브라우저에 저장돼요. 로그인하지 않아도 볼 수 있어요.</p>
+          style={{ margin: '0 0 28px', fontSize: 15 }}>♡를 누른 상품은 이 브라우저에 저장돼요. 로그인하지 않아도 볼 수 있어요.</p>
         <RecentViewed mode="wish" />
         <div style={{ marginTop: 70 }}><RecentViewed mode="recent" title="최근 본 상품" /></div>
       </div>

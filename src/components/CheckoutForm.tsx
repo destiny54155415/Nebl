@@ -78,7 +78,7 @@ export default function CheckoutForm({ lines, total, defaults, test }: { lines: 
             style={{ padding: '10px 2px', borderBottom: '1px solid var(--hair)', wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{defaults.address}</div>
             <p
               className="muted"
-              style={{ fontSize: 12, margin: '6px 0 0' }}>다른 주소로 받고 싶다면 <a
+              style={{ fontSize: 15, margin: '6px 0 0' }}>다른 주소로 받고 싶다면 <a
               href="/mypage"
               style={{ textDecoration: 'underline' }}>마이페이지</a>에서 바꿀 수 있어요.</p></div>
         ) : (
@@ -132,7 +132,7 @@ export default function CheckoutForm({ lines, total, defaults, test }: { lines: 
                 aria-label="선물 메시지" />
               <p
                 className="muted"
-                style={{ fontSize: 12, margin: 0 }}>{gift.length}/120 · 메시지는 상품과 함께 전달할 수 있도록 주문에 기록돼요. 가격은 포함하지 않아요.</p>
+                style={{ fontSize: 15, margin: 0 }}>{gift.length}/120 · 메시지는 상품과 함께 전달할 수 있도록 주문에 기록돼요. 가격은 포함하지 않아요.</p>
             </>
           )}
         </div>
