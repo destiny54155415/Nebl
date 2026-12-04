@@ -159,7 +159,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ id: 
             style={{ marginBottom: 20 }}>INTENSITY GUIDE · 향 세기 가이드</div>
           <p
             className="muted rv"
-            style={{ margin: '0 0 18px', fontSize: 13 }}>버튼을 누를 때마다 약 → 중 → 강 순서로 바뀌고, 길게 누르면 꺼져요.</p>
+            style={{ margin: '0 0 18px', fontSize: 15 }}>버튼을 누를 때마다 약 → 중 → 강 순서로 바뀌고, 길게 누르면 꺼져요.</p>
           <div className="tbl-wrap rv">
             <table className="tbl">
               <thead><tr><th>세기</th><th>이럴 때 좋아요</th><th>향이 도는 정도</th><th>오일 소진</th></tr></thead>
@@ -229,7 +229,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ id: 
             style={{ marginBottom: 8 }}>{relatedTitle}</div>
           <p
             className="muted"
-            style={{ margin: '0 0 24px', fontSize: 13 }}>{relatedSub}</p>
+            style={{ margin: '0 0 24px', fontSize: 15 }}>{relatedSub}</p>
           <div className="relgrid">
             {related.map((r, i) => (
               <ProductCard
