@@ -82,7 +82,16 @@ export async function POST(req: Request) {
 
     const picks = parsed.picks.map((p) => {
       const pr = byId.get(p.id)!;
-      return { id: pr.id, name: pr.name, tagline: pr.tagline, scentFamily: pr.scentFamily, price: pr.price, imageUrl: pr.imageUrl, reason: p.reason };
+      return {
+        id: pr.id,
+        name: pr.name,
+        tagline: pr.tagline,
+        scentFamily: pr.scentFamily,
+        kind: pr.kind,
+        price: pr.price,
+        imageUrl: pr.imageUrl,
+        reason: p.reason,
+      };
     });
     await prisma.aiRecommendLog
       .create({ data: { userId: user?.id ?? null, inputSurvey: survey.slice(0, 1000), resultProducts: JSON.stringify(parsed.picks).slice(0, 4000) } })

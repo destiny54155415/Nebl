@@ -2,10 +2,20 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FAMILIES, INTENSITIES, SCENES } from '@/lib/survey';
 import { won } from '@/lib/format';
+import { moodProductPhoto } from '@/lib/mood-photos';
+import { FAMILIES, INTENSITIES, SCENES } from '@/lib/survey';
 
-type Pick = { id: string; name: string; tagline: string; scentFamily: string; price: number; imageUrl: string; reason: string };
+type Pick = {
+  id: string;
+  name: string;
+  tagline: string;
+  scentFamily: string;
+  kind?: string;
+  price: number;
+  imageUrl: string;
+  reason: string;
+};
 
 export default function RecommendClient({ ready }: { ready: boolean }) {
   const router = useRouter();
@@ -141,10 +151,11 @@ export default function RecommendClient({ ready }: { ready: boolean }) {
                 className="lph"
                 aria-label={p.name}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {p.imageUrl && <img
-                  src={p.imageUrl}
+                <img
+                  src={p.imageUrl || moodProductPhoto(p.kind || 'refill', p.name)}
                   alt={p.name}
-                  loading="lazy" />}
+                  loading="lazy"
+                />
               </Link>
               <div>
                 <div className="cap">{String(i + 1).padStart(2, '0')} / PICK{p.scentFamily ? ` · ${p.scentFamily}` : ''}</div>
