@@ -94,10 +94,10 @@ export default function CartClient() {
               <h3>{l.name}</h3>
               <div
                 className="muted"
-                style={{ fontSize: 12 }}>{l.optionLabel || '기본'} · {won(l.unit)}</div>
+                style={{ fontSize: 15 }}>{l.optionLabel || '기본'} · {won(l.unit)}</div>
               {!l.ok && <div
                 className="err"
-                style={{ fontSize: 12 }}>{l.stock <= 0 ? '품절이에요. 삭제해 주세요.' : `재고가 ${l.stock}개뿐이에요. 수량을 줄여 주세요.`}</div>}
+                style={{ fontSize: 15 }}>{l.stock <= 0 ? '품절이에요. 삭제해 주세요.' : `재고가 ${l.stock}개뿐이에요. 수량을 줄여 주세요.`}</div>}
             </div>
             <div
               style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>

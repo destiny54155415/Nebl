@@ -1,6 +1,6 @@
 import { isAdmin, sameOrigin } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
-import { aiConfig, NOTICE_PREFIX, parseNotice, seal } from '@/lib/ai';
+import { aiConfig, bustAiReadyCache, NOTICE_PREFIX, parseNotice, seal } from '@/lib/ai';
 import { AI_FEATURES, HISTORY_KEEP, INPUT_CHOICES, isFeature, MAX_SYSTEM_CHARS, modelFits, type FeatureKey, type Provider } from '@/lib/ai-features';
 
 export const dynamic = 'force-dynamic';
@@ -11,13 +11,18 @@ export async function GET() {
   if (!(await isAdmin())) return Response.json({ error: 'unauthorized' }, { status: 401 });
   const rows = await prisma.appSetting.findMany({ where: { key: { startsWith: 'ai.' } } });
   const get = (k: string) => rows.find((r) => r.key === k)?.value ?? '';
-  const provider: Provider = get('ai.provider') === 'anthropic' ? 'anthropic' : 'openai';
-  const sealedLast4 = async () => {
+  const rawProvider = get('ai.provider');
+  const provider: Provider = rawProvider === 'anthropic' || rawProvider === 'gemini' ? rawProvider : 'openai';
+  const keyMeta = async () => {
     try {
       const cfg = await aiConfig('recommend');
-      return cfg.key ? cfg.key.slice(-4) : null;
+      return {
+        last4: cfg.key ? cfg.key.slice(-4) : null,
+        keySource: cfg.keySource,
+        effectiveProvider: cfg.provider,
+      };
     } catch {
-      return null;
+      return { last4: null, keySource: null as 'sealed' | 'env' | null, effectiveProvider: provider };
     }
   };
   const features: Record<string, unknown> = {};
@@ -45,7 +50,16 @@ export async function GET() {
     .map((r) => ({ model: r.key.slice(NOTICE_PREFIX.length), n: parseNotice(r.value) }))
     .filter((x) => x.n && effectiveModels.has(x.model))
     .map((x) => ({ model: x.model, at: x.n!.at, detail: x.n!.detail }));
-  return Response.json({ provider, model: get('ai.model'), last4: await sealedLast4(), notices, features });
+  const meta = await keyMeta();
+  return Response.json({
+    provider,
+    model: get('ai.model'),
+    last4: meta.last4,
+    keySource: meta.keySource,
+    effectiveProvider: meta.effectiveProvider,
+    notices,
+    features,
+  });
 }
 
 export async function POST(req: Request) {
@@ -54,7 +68,7 @@ export async function POST(req: Request) {
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!b) return Response.json({ error: 'bad body' }, { status: 400 });
   const provider = b.provider;
-  if (provider !== 'openai' && provider !== 'anthropic') return Response.json({ error: '제공사를 골라 주세요.' }, { status: 400 });
+  if (provider !== 'openai' && provider !== 'anthropic' && provider !== 'gemini') return Response.json({ error: '제공사를 골라 주세요.' }, { status: 400 });
 
   const oldRow = await prisma.appSetting.findUnique({ where: { key: 'ai.provider' } });
   const changed = !!oldRow && oldRow.value !== provider;
@@ -112,6 +126,7 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ error: '모델 이름을 확인해 주세요.' }, { status: 400 });
   }
+  bustAiReadyCache();
   return Response.json({ ok: true });
 }
 
@@ -119,5 +134,6 @@ export async function DELETE(req: Request) {
   if (!(await isAdmin())) return Response.json({ error: 'unauthorized' }, { status: 401 });
   if (!sameOrigin(req)) return Response.json({ error: 'forbidden' }, { status: 403 });
   await prisma.appSetting.deleteMany({ where: { key: { startsWith: 'ai.key.' } } });
+  bustAiReadyCache();
   return Response.json({ ok: true });
 }

@@ -55,7 +55,7 @@ export default async function PaymentResult({ searchParams }: { searchParams: Pr
                 className="cap"
                 style={{ color: 'var(--olive)' }}>다음엔 이 향은 어때요?</span>
               <b>{nextRefill.name}</b>
-              <span style={{ fontSize: 12 }}>{nextRefill.tagline} · {won(nextRefill.price)} ↗</span>
+              <span style={{ fontSize: 15 }}>{nextRefill.tagline} · {won(nextRefill.price)} ↗</span>
             </span>
           </Link>
         )}

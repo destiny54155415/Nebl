@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma';
 import { SHIP_TEXT } from '@/lib/format';
 import { ensureStarterData } from '@/lib/starter-data';
 import { getSitePhotos } from '@/lib/site-photos';
+import { aiReady } from '@/lib/ai';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,7 @@ const FAQ = [
   { q: '물이나 열을 쓰나요?', a: '쓰지 않아요. 네블은 오일을 미세한 입자로 날리는 네뷸라이저 방식이라, 물이 없고 열도 쓰지 않아요. 차 안이 눅눅해지거나 뜨거워지지 않아요.' },
   { q: '어디에 설치하나요?', a: '컵홀더에 올려 두는 것이 기본이고, 송풍구 근처에도 둘 수 있어요. USB-C 케이블로 차량 충전 포트에 연결해 사용해요. 운전 중에도 안정적으로 두기 쉬운 크기로 만들었어요.' },
   { q: '향은 얼마나 가나요?', a: '리필 오일 10ml 기준이며, 세기·사용 시간에 따라 달라요. 약하게 짧게 쓰면 더 오래 가고, 세게 오래 틀면 더 빨리 소진돼요. 향이 약해지면 리필을 갈아 끼우면 됩니다.' },
-  { q: '처음엔 어떤 향이 좋아요?', a: '처음이면 시즌 세트, 향만 고르면 리필·본체를 고르세요.' },
+  { q: '처음엔 어떤 향이 좋아요?', a: '처음이면 시즌 세트, 향만 고르면 리필·본체를 고르세요. AI 향 추천에서 쓰는 장면·좋아하는 계열·세기를 고르면 네블 상품 중 하나를 골라 드리기도 해요.' },
   { q: '본체만 사도 되나요?', a: '가능해요. 본체(네블 에어)만 구매한 뒤 리필 오일을 따로 고를 수 있어요. 처음이면 본체와 향이 함께 있는 시즌 세트가 편합니다.' },
   { q: '배송은 얼마나 걸리나요?', a: `${SHIP_TEXT}되고, 택배 일정에 따라 도착해요. 배송비는 하단 배송 안내에서 확인할 수 있어요.` },
   { q: '교환·환불은 어떻게 하나요?', a: '이용약관과 환불규정 페이지를 확인해 주세요. 미개봉·미사용은 안내된 기간 안에 요청할 수 있고, 사용한 오일·개봉 상품은 교환·환불이 어려울 수 있어요.' },
@@ -30,7 +31,7 @@ const FAQ = [
 
 export default async function Home() {
   await ensureStarterData();
-  const photos = await getSitePhotos();
+  const [photos, ready] = await Promise.all([getSitePhotos(), aiReady()]);
   // Same products, same order as /products.
   const picked = await prisma.product.findMany({ where: { isPublished: true }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] });
   // Ritual links go to the refill with that scent; if it is hidden or renamed, fall back to the product list.
@@ -109,8 +110,20 @@ export default async function Home() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {photos.band ? <img src={photos.band} alt="" loading="lazy" /> : <SceneArt cx={900} />}
         <h2 className="kr-serif rv">한 방울이면<br /><em>충분해요</em></h2>
-        <p className="rv">AI 기능 준비 중 · 상품에서 직접 골라 보세요</p>
-        <div className="rv"><Link href="/products" className="btn-o"><span>상품 보러 가기</span><span>↗</span></Link></div>
+        {ready ? (
+          <>
+            <p className="rv">출퇴근·드라이브·휴식 장면과 좋아하는 향 계열만 알려 주세요. AI가 네블 상품 중 어울리는 향을 골라 드려요.</p>
+            <div className="rv" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Link href="/ai-recommend" className="btn-o"><span>AI 향 추천받기</span><span>↗</span></Link>
+              <Link href="/products" className="btn-o"><span>상품 보러 가기</span><span>↗</span></Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="rv">AI 기능 준비 중 · 상품에서 직접 골라 보세요</p>
+            <div className="rv"><Link href="/products" className="btn-o"><span>상품 보러 가기</span><span>↗</span></Link></div>
+          </>
+        )}
       </section>
       <section className="sec">
         <div className="rituals">

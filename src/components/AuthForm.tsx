@@ -95,7 +95,7 @@ export default function AuthForm({ next, initialMode = 'login' }: { next: string
           required
           minLength={mode === 'signup' ? 8 : undefined} />{mode === 'signup' && <p
           className="muted"
-          style={{ fontSize: 12, margin: '6px 0 0' }}>{PASSWORD_HINT}</p>}</div>
+          style={{ fontSize: 15, margin: '6px 0 0' }}>{PASSWORD_HINT}</p>}</div>
         {mode === 'signup' && (
           <div className="field"><label htmlFor="a-phone">PHONE · 연락처 (선택)</label><input
             id="a-phone"
@@ -124,7 +124,7 @@ export default function AuthForm({ next, initialMode = 'login' }: { next: string
           disabled={busy}><span>{busy ? '잠시만요…' : mode === 'login' ? '로그인' : '가입하고 시작하기'}</span><span>→</span></button>
         {mode === 'login' && <p
           className="muted"
-          style={{ fontSize: 12, margin: 0 }}>비밀번호를 잊으셨다면 가게로 문의해 주세요. 지금은 자동 재설정 메일을 보내지 않아요.</p>}
+          style={{ fontSize: 15, margin: 0 }}>비밀번호를 잊으셨다면 가게로 문의해 주세요. 지금은 자동 재설정 메일을 보내지 않아요.</p>}
       </form>
     </div>
   );

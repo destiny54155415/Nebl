@@ -3,7 +3,15 @@ import { useEffect, useState } from 'react';
 import { AI_FEATURES, DEFAULT_MODEL, HISTORY_KEEP, INPUT_CHOICES, MAX_SYSTEM_CHARS, MODEL_CHOICES, modelFits, type FeatureKey, type Provider } from '@/lib/ai-features';
 
 type FeatureState = { system: string; model: string; input: string; effectiveModel: string; effectiveInput: number; history: { text: string; at: string }[] };
-type Loaded = { provider: Provider; model: string; last4: string | null; notices: { model: string; at: string; detail: string }[]; features: Record<string, FeatureState> };
+type Loaded = {
+  provider: Provider;
+  model: string;
+  last4: string | null;
+  keySource?: 'sealed' | 'env' | null;
+  effectiveProvider?: Provider;
+  notices: { model: string; at: string; detail: string }[];
+  features: Record<string, FeatureState>;
+};
 type ModelItem = { id: string; label: string; endsOn?: string };
 
 const box = 'bg-white border p-5 space-y-4';
@@ -80,9 +88,9 @@ export default function AiSettings() {
     setMsg('연결을 확인하는 중…');
     const r = await fetch('/api/admin/ai/test', { method: 'POST' });
     const j = await r.json().catch(() => ({}));
-    if (j.ok) setMsg('✅ 연결 성공');
-    else if (j.error === 'no-key') setMsg('키를 먼저 저장해 주세요.');
-    else if (j.error === 'model-gone') setMsg('이 모델은 지금 쓸 수 없어요. «최신 모델 불러오기»로 다른 모델을 골라 저장해 주세요.');
+    if (j.ok) setMsg(`✅ 연결 성공 · ${j.provider || provider} / ${j.model || appModel || DEFAULT_MODEL[provider]}`);
+    else if (j.code === 'no-key' || j.error === 'no-key') setMsg('키를 먼저 저장해 주세요. (.env의 GEMINI_API_KEY도 폴백으로 쓰여요)');
+    else if (j.code === 'model-gone' || j.error === 'model-gone') setMsg(typeof j.error === 'string' && j.error !== 'model-gone' ? j.error : '이 모델은 지금 쓸 수 없어요. «최신 모델 불러오기»로 gemini-3.5-flash 등을 골라 저장해 주세요.');
     else setMsg(`연결하지 못했어요: ${j.error ?? '알 수 없는 오류'}`);
   };
   const removeKey = async () => {
@@ -142,20 +150,26 @@ export default function AiSettings() {
             onChange={(e) => { const p = e.target.value as Provider; setProvider(p); if (appModel && !modelFits(p, appModel)) setAppModel(''); }}>
             <option value="openai">OpenAI</option>
             <option value="anthropic">Claude (Anthropic)</option>
+            <option value="gemini">Gemini (Google AI Studio)</option>
           </select>
         </div>
         <div>
           <label
-            className="block text-xs text-gray-600 mb-1">API 키 {data.last4 && !switched ? `— 연결됨 · …${data.last4}` : '— 키 없음'}</label>
+            className="block text-xs text-gray-600 mb-1">API 키 {data.last4 && !switched
+              ? `— 연결됨${data.keySource === 'env' ? ' (환경 변수)' : ''} · …${data.last4}`
+              : '— 키 없음'}</label>
           <input
             type="password"
             className={inp}
             value={key}
             onChange={(e) => setKey(e.target.value)}
-            placeholder={data.last4 ? '바꾸려면 새 키를 붙여 넣으세요 (비워 두면 그대로)' : 'sk-… 또는 sk-ant-…'}
+            placeholder={data.last4 ? '바꾸려면 새 키를 붙여 넣으세요 (비워 두면 그대로)' : provider === 'gemini' ? 'AIza… (Google AI Studio)' : 'sk-… 또는 sk-ant-…'}
             autoComplete="off" />
           <p
-            className="text-xs text-gray-500 mt-1">키는 이 앱 안에 암호화해 저장돼요. 채팅창에는 붙여 넣지 마세요. 발급: platform.openai.com/api-keys · console.anthropic.com — 사용 한도(월 상한)를 꼭 설정하세요. 사용료는 사장님의 제공사 계정으로 나가요.</p>
+            className="text-xs text-gray-500 mt-1">키는 이 앱 안에 암호화해 저장돼요. 채팅창에는 붙여 넣지 마세요. `.env`의 GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY도 폴백으로 쓰여요 — 제공사를 맞춰 저장하면 쇼핑몰 «AI 향 추천»이 켜집니다. 발급: platform.openai.com/api-keys · console.anthropic.com · aistudio.google.com/apikey — 사용 한도(월 상한)를 꼭 설정하세요.</p>
+          {data.keySource === 'env' && data.effectiveProvider && data.effectiveProvider !== provider && !switched && (
+            <p className="text-xs text-amber-800 mt-1">지금 실제 연결은 {data.effectiveProvider} 환경 변수 키예요. 위에서 제공사를 그 값으로 저장해 두면 관리 화면과 쇼핑몰이 일치해요.</p>
+          )}
         </div>
         <div>
           <label

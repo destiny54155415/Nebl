@@ -11,6 +11,7 @@ import { KIND_LABEL, won } from '@/lib/shop';
 import { SHIP_LINE } from '@/lib/format';
 import RecentViewed from '@/components/RecentViewed';
 import { ensureStarterData } from '@/lib/starter-data';
+import { aiReady } from '@/lib/ai';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await ensureStarterData();
+  const ready = await aiReady();
   const p = await prisma.product.findFirst({ where: { id, isPublished: true }, include: { options: { orderBy: { additionalPrice: 'asc' } } } });
   if (!p) notFound();
   // device / set: no oil ingredients or scent facts — only the refill shows them
@@ -133,6 +135,11 @@ export default async function ProductDetail({ params }: { params: Promise<{ id: 
               basePrice={p.price}
               stock={p.stock}
               options={p.options.map((o) => ({ id: o.id, label: o.label, additionalPrice: o.additionalPrice, stock: o.stock }))} />
+            {ready && (
+              <p className="muted" style={{ fontSize: 15, marginTop: 14 }}>
+                다른 향이 궁금하면 <Link href="/ai-recommend" className="tlink">AI 향 추천</Link>에서 장면·계열·세기로 골라 보세요.
+              </p>
+            )}
             <div className="infobox safebuy">
               <div className="cap">안심 구매</div>
               <ul className="sum3">
@@ -159,7 +166,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ id: 
             style={{ marginBottom: 20 }}>INTENSITY GUIDE · 향 세기 가이드</div>
           <p
             className="muted rv"
-            style={{ margin: '0 0 18px', fontSize: 13 }}>버튼을 누를 때마다 약 → 중 → 강 순서로 바뀌고, 길게 누르면 꺼져요.</p>
+            style={{ margin: '0 0 18px', fontSize: 15 }}>버튼을 누를 때마다 약 → 중 → 강 순서로 바뀌고, 길게 누르면 꺼져요.</p>
           <div className="tbl-wrap rv">
             <table className="tbl">
               <thead><tr><th>세기</th><th>이럴 때 좋아요</th><th>향이 도는 정도</th><th>오일 소진</th></tr></thead>
@@ -229,7 +236,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ id: 
             style={{ marginBottom: 8 }}>{relatedTitle}</div>
           <p
             className="muted"
-            style={{ margin: '0 0 24px', fontSize: 13 }}>{relatedSub}</p>
+            style={{ margin: '0 0 24px', fontSize: 15 }}>{relatedSub}</p>
           <div className="relgrid">
             {related.map((r, i) => (
               <ProductCard
