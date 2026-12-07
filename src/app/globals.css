@@ -79,6 +79,12 @@ html.js .rv.in { opacity: 1; transform: none; }
 .hdr .l, .hdr .r { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
 .hdr .r { display: flex; justify-content: flex-end; gap: 18px; align-items: center; }
 .hdr .r button, .hdr .l { background: none; border: 0; padding: 12px 0; min-height: 44px; display: inline-flex; align-items: center; }
+.hdr .r .acct {
+  max-width: 9.5em; overflow: hidden; text-overflow: ellipsis;
+  padding: 12px 0; min-height: 44px; display: inline-flex; align-items: center;
+  text-transform: none; letter-spacing: .04em; font-size: 15px;
+}
+.hdr .r .acct.login { text-transform: uppercase; letter-spacing: .14em; }
 .hdr .brand { text-align: center; display: block; }
 .hdr .brand b { display: block; font-family: var(--serif); font-weight: 300; font-size: 34px; letter-spacing: .04em; line-height: 1.1; }
 .hdr .brand small { display: block; font-size: 15px; letter-spacing: .22em; text-transform: uppercase; margin-top: 4px; }

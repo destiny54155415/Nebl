@@ -7,6 +7,14 @@ import { CART_EVENT, guestCount } from '@/lib/guest-cart';
 
 type Sess = { user: { name: string | null; email: string } | null; cartCount: number };
 
+/** Short label for the header account slot — name first, else email local-part. */
+function shortIdentity(user: { name: string | null; email: string }): string {
+  const name = user.name?.trim();
+  if (name) return name.length > 16 ? `${name.slice(0, 15)}…` : name;
+  const local = user.email.split('@')[0]?.trim() || user.email;
+  return local.length > 16 ? `${local.slice(0, 15)}…` : local;
+}
+
 export default function SiteHeader({ tone = 'ink', menuPhoto, aiReady = false }: { tone?: 'photo' | 'ink'; menuPhoto: string; aiReady?: boolean }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [sess, setSess] = useState<Sess>({ user: null, cartCount: 0 });
@@ -79,6 +87,22 @@ export default function SiteHeader({ tone = 'ink', menuPhoto, aiReady = false }:
             href="/products?search=1"
             className="srch"
             aria-label="상품 검색">⌕</Link>
+          {sess.user ? (
+            <Link
+              href="/mypage"
+              className="acct"
+              title={sess.user.email}
+              aria-label={`로그인됨: ${sess.user.email}`}>
+              {shortIdentity(sess.user)}
+            </Link>
+          ) : (
+            <Link
+              href="/auth"
+              className="acct login"
+              style={{ padding: '12px 0', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>
+              LOGIN
+            </Link>
+          )}
           <Link
             href="/cart"
             style={{ padding: '12px 0', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>CART {sess.user ? sess.cartCount : guestN}</Link>
