@@ -7,6 +7,15 @@ import { CART_EVENT, guestCount } from '@/lib/guest-cart';
 
 type Sess = { user: { name: string | null; email: string } | null; cartCount: number };
 
+/** Compact header label: display name → email local-part → ACCOUNT. */
+export function accountHeaderLabel(user: { name: string | null; email: string }): string {
+  const name = user.name?.trim();
+  if (name) return name.length > 14 ? `${name.slice(0, 14)}…` : name;
+  const local = user.email.split('@')[0]?.trim();
+  if (local) return local.length > 14 ? `${local.slice(0, 14)}…` : local;
+  return 'ACCOUNT';
+}
+
 export default function SiteHeader({ tone = 'ink', menuPhoto }: { tone?: 'photo' | 'ink'; menuPhoto: string }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [sess, setSess] = useState<Sess>({ user: null, cartCount: 0 });
@@ -57,6 +66,7 @@ export default function SiteHeader({ tone = 'ink', menuPhoto }: { tone?: 'photo'
     { href: sess.user ? '/orders' : '/auth', label: sess.user ? '주문 내역' : '로그인' },
     ...(sess.user ? [{ href: '/mypage', label: '마이페이지' }] : []),
   ];
+  const accountLabel = sess.user ? accountHeaderLabel(sess.user) : null;
 
   return (
     <>
@@ -77,6 +87,22 @@ export default function SiteHeader({ tone = 'ink', menuPhoto }: { tone?: 'photo'
             href="/products?search=1"
             className="srch"
             aria-label="상품 검색">⌕</Link>
+          {accountLabel && sess.user ? (
+            <Link
+              href="/mypage"
+              title={sess.user.email}
+              aria-label={`계정 ${accountLabel}`}
+              style={{ padding: '12px 0', minHeight: 44, display: 'inline-flex', alignItems: 'center', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {accountLabel}
+            </Link>
+          ) : (
+            <Link
+              href="/auth"
+              aria-label="로그인"
+              style={{ padding: '12px 0', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>
+              LOGIN
+            </Link>
+          )}
           <Link
             href="/cart"
             style={{ padding: '12px 0', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>CART {sess.user ? sess.cartCount : guestN}</Link>
