@@ -16,3 +16,7 @@ dist/
 *.log
 npm-debug.log*
 .DS_Store
+
+# TypeScript incremental
+*.tsbuildinfo
+
