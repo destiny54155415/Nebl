@@ -14,6 +14,16 @@ import {
 } from '@/lib/ai-features';
 
 const MAX_OUTPUT_TOKENS = 2048;
+/** Recommend JSON is tiny — keep ceiling low once thinking is disabled. */
+const RECOMMEND_OUTPUT_TOKENS = 768;
+
+let readyCache: { at: number; ready: boolean } | null = null;
+const READY_CACHE_MS = 20_000;
+
+/** Clear after admin AI key/provider saves so storefront readiness updates quickly. */
+export function bustAiReadyCache() {
+  readyCache = null;
+}
 
 const parseProvider = (v: string): Provider => (v === 'anthropic' || v === 'gemini' ? v : 'openai');
 
@@ -169,7 +179,10 @@ export async function aiConfig(feature: FeatureKey) {
 /** True when a key is saved for the chosen provider (used to show «AI 기능 준비 중»). */
 export async function aiReady(): Promise<boolean> {
   try {
-    return !!(await aiConfig('recommend')).key;
+    if (readyCache && Date.now() - readyCache.at < READY_CACHE_MS) return readyCache.ready;
+    const ready = !!(await aiConfig('recommend')).key;
+    readyCache = { at: Date.now(), ready };
+    return ready;
   } catch {
     return false;
   }
@@ -200,7 +213,11 @@ function koreanProviderError(provider: Provider, status: number, detail: string)
   return `${provider} 응답 오류 (HTTP ${status})`;
 }
 
-export async function askAI(feature: FeatureKey, prompt: string, opts?: { draftSystem?: string }): Promise<AskAIResult> {
+export async function askAI(
+  feature: FeatureKey,
+  prompt: string,
+  opts?: { draftSystem?: string; maxOutputTokens?: number; json?: boolean },
+): Promise<AskAIResult> {
   try {
     const cfg = await aiConfig(feature);
     if (!cfg.key) return { error: 'no-key', detail: 'API 키가 없어요. /admin/ai에서 Gemini 키를 저장하거나 .env의 GEMINI_API_KEY를 확인해 주세요.', provider: cfg.provider, model: cfg.model };
@@ -210,6 +227,12 @@ export async function askAI(feature: FeatureKey, prompt: string, opts?: { draftS
     if (prompt.length > cfg.maxInput) return { error: 'too-long', detail: '입력이 너무 길어요.', provider: cfg.provider, model: cfg.model };
     const { model, key } = cfg;
     const meta = { provider: cfg.provider, model };
+    const outTokens = Math.min(
+      MAX_OUTPUT_TOKENS,
+      Math.max(64, opts?.maxOutputTokens ?? (feature === 'recommend' ? RECOMMEND_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS)),
+    );
+    // Only when the caller opts in (recommend route) — admin try/test stay free-form.
+    const wantJson = opts?.json === true;
     let text = '';
     if (cfg.provider === 'openai') {
       const r = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -217,8 +240,9 @@ export async function askAI(feature: FeatureKey, prompt: string, opts?: { draftS
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model,
-          max_completion_tokens: MAX_OUTPUT_TOKENS,
+          max_completion_tokens: outTokens,
           ...(/^(gpt-([5-9]|\d{2,})|o\d)/.test(model) && !/chat/.test(model) ? { reasoning_effort: 'low' } : {}),
+          ...(wantJson ? { response_format: { type: 'json_object' } } : {}),
           messages: [...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: prompt }],
         }),
         signal: AbortSignal.timeout(90_000),
@@ -234,17 +258,32 @@ export async function askAI(feature: FeatureKey, prompt: string, opts?: { draftS
     } else if (cfg.provider === 'gemini') {
       const modelId = model.replace(/^models\//, '');
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
-      const r = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
+      // Flash 2.5/3.x default thinking burns maxOutputTokens and adds multi-second latency.
+      // Shop/admin prompts here are short — disable thinking; retry without the field if rejected.
+      const geminiBody = (thinkOff: boolean) =>
+        JSON.stringify({
           ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS },
-        }),
-        signal: AbortSignal.timeout(90_000),
-      });
-      const j = await r.json().catch(() => ({}));
+          generationConfig: {
+            maxOutputTokens: outTokens,
+            temperature: wantJson ? 0.35 : 0.7,
+            ...(wantJson ? { responseMimeType: 'application/json' } : {}),
+            ...(thinkOff ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          },
+        });
+      const callGemini = (thinkOff: boolean) =>
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: geminiBody(thinkOff),
+          signal: AbortSignal.timeout(90_000),
+        });
+      let r = await callGemini(true);
+      let j = await r.json().catch(() => ({}));
+      if (r.status === 400 && /thinking|Thinking|budget/i.test(String(j.error?.message ?? ''))) {
+        r = await callGemini(false);
+        j = await r.json().catch(() => ({}));
+      }
       const detail = sanitizeApiDetail(j.error?.message, r.status);
       if (r.status === 404) {
         await noteModelGone(model, detail || 'HTTP 404', cfg.noted);
@@ -256,7 +295,12 @@ export async function askAI(feature: FeatureKey, prompt: string, opts?: { draftS
       }
       if (!r.ok) return { error: koreanProviderError('gemini', r.status, detail), detail, ...meta };
       const parts = j.candidates?.[0]?.content?.parts;
-      text = Array.isArray(parts) ? parts.map((p: { text?: string }) => p.text ?? '').join('') : '';
+      text = Array.isArray(parts)
+        ? parts
+            .filter((p: { thought?: boolean; text?: string }) => !p.thought)
+            .map((p: { text?: string }) => p.text ?? '')
+            .join('')
+        : '';
     } else {
       const call = (effort: boolean) =>
         fetch('https://api.anthropic.com/v1/messages', {
@@ -264,7 +308,7 @@ export async function askAI(feature: FeatureKey, prompt: string, opts?: { draftS
           headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json' },
           body: JSON.stringify({
             model,
-            max_tokens: MAX_OUTPUT_TOKENS,
+            max_tokens: outTokens,
             ...(effort ? { output_config: { effort: 'low' } } : {}),
             ...(system ? { system } : {}),
             messages: [{ role: 'user', content: prompt }],
@@ -286,7 +330,7 @@ export async function askAI(feature: FeatureKey, prompt: string, opts?: { draftS
       if (!r.ok) return { error: koreanProviderError('anthropic', r.status, detail), detail, ...meta };
       text = (j.content ?? []).map((b: { text?: string }) => b.text ?? '').join('');
     }
-    await clearModelGone(model, cfg.noted);
+    void clearModelGone(model, cfg.noted);
     return text.trim() ? { text, ...meta } : { error: 'empty-answer', detail: '모델이 빈 답을 보냈어요.', ...meta };
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'network';

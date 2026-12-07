@@ -1,6 +1,6 @@
 import { isAdmin, sameOrigin } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
-import { aiConfig, NOTICE_PREFIX, parseNotice, seal } from '@/lib/ai';
+import { aiConfig, bustAiReadyCache, NOTICE_PREFIX, parseNotice, seal } from '@/lib/ai';
 import { AI_FEATURES, HISTORY_KEEP, INPUT_CHOICES, isFeature, MAX_SYSTEM_CHARS, modelFits, type FeatureKey, type Provider } from '@/lib/ai-features';
 
 export const dynamic = 'force-dynamic';
@@ -126,6 +126,7 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ error: '모델 이름을 확인해 주세요.' }, { status: 400 });
   }
+  bustAiReadyCache();
   return Response.json({ ok: true });
 }
 
@@ -133,5 +134,6 @@ export async function DELETE(req: Request) {
   if (!(await isAdmin())) return Response.json({ error: 'unauthorized' }, { status: 401 });
   if (!sameOrigin(req)) return Response.json({ error: 'forbidden' }, { status: 403 });
   await prisma.appSetting.deleteMany({ where: { key: { startsWith: 'ai.key.' } } });
+  bustAiReadyCache();
   return Response.json({ ok: true });
 }

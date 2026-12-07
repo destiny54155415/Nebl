@@ -36,6 +36,9 @@ export default function RecommendClient({ ready }: { ready: boolean }) {
     if (!intensity) return setErr('향의 세기를 골라 주세요.');
     setBusy(true);
     setErr('');
+    setResult(null);
+    // Immediate feedback — don't wait for the network round-trip to move focus.
+    requestAnimationFrame(() => document.getElementById('result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
     try {
       const r = await fetch('/api/ai/recommend', {
         method: 'POST',
@@ -146,78 +149,110 @@ export default function RecommendClient({ ready }: { ready: boolean }) {
           </p>
         )}
         <div>
-          <button type="button" className="btn-s" disabled={busy} onClick={() => void run()}>
+          <button type="button" className="btn-s" disabled={busy} aria-busy={busy} onClick={() => void run()}>
             <span>{busy ? '향을 고르는 중…' : result ? '다시 추천받기' : '향 추천받기'}</span>
             <span>↗</span>
           </button>
         </div>
       </div>
-      {result && (
-        <div id="result" style={{ marginTop: 80 }}>
+      {(busy || result) && (
+        <div id="result" style={{ marginTop: 80 }} aria-live="polite">
           <div className="eyebrow">YOUR PICK</div>
-          {result.summary && (
-            <p className="kr-sans" style={{ fontSize: 20, margin: '14px 0 36px', maxWidth: 640 }}>
-              {result.summary}
-            </p>
-          )}
-          {result.picks.map((p, i) => {
-            const href = p.href || `/products/${p.id}`;
-            return (
-              <article key={p.id} className="lcard">
-                <Link href={href} className="lph" aria-label={p.name}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={p.imageUrl || moodProductPhoto(p.kind || 'refill', p.name)}
-                    alt={p.name}
-                    loading="lazy"
-                  />
-                </Link>
-                <div>
-                  <div className="cap">
-                    {String(i + 1).padStart(2, '0')} / PICK
-                    {p.scentFamily ? ` · ${p.scentFamily}` : ''}
-                  </div>
-                  <h2 className="kr-serif" style={{ fontSize: 'clamp(30px,3.6vw,48px)' }}>
-                    <Link href={href} style={{ color: 'inherit', textDecoration: 'none' }}>
-                      {p.name}
-                    </Link>
-                  </h2>
-                  {p.tagline && (
-                    <p className="muted" style={{ fontSize: 15, marginTop: 4 }}>
-                      {p.tagline}
-                    </p>
-                  )}
-                  {p.reason && (
-                    <p className="d" style={{ fontSize: 15 }}>
-                      {p.reason}
-                    </p>
-                  )}
-                  <div className="lc-bottom">
-                    <span className="price">{won(p.price)}</span>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                      {added[p.id] && (
-                        <span className="muted" style={{ fontSize: 15 }}>
-                          {added[p.id]}
-                        </span>
-                      )}
-                      <Link href={href} className="btn-o btn-ink" style={{ padding: '10px 14px' }}>
-                        <span>상품 보기</span>
-                        <span>↗</span>
-                      </Link>
-                      <button type="button" className="btn-s" onClick={() => void addToCart(p)}>
-                        <span>바로 담기</span>
-                        <span>+</span>
-                      </button>
-                    </div>
+          {busy && !result && (
+            <div style={{ marginTop: 14, maxWidth: 640 }}>
+              <p className="kr-sans" style={{ fontSize: 20, margin: '0 0 28px', opacity: 0.55 }}>
+                취향에 맞는 향을 고르는 중이에요…
+              </p>
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="lcard"
+                  aria-hidden
+                  style={{
+                    minHeight: 120,
+                    opacity: 0.45,
+                    pointerEvents: 'none',
+                    animation: 'recommendPulse 1.2s ease-in-out infinite',
+                    animationDelay: `${i * 0.15}s`,
+                  }}>
+                  <div className="lph" style={{ background: 'rgba(0,0,0,0.06)' }} />
+                  <div>
+                    <div className="cap">{String(i + 1).padStart(2, '0')} / PICK</div>
+                    <div style={{ height: 28, width: '55%', marginTop: 10, background: 'rgba(0,0,0,0.08)', borderRadius: 2 }} />
+                    <div style={{ height: 14, width: '78%', marginTop: 14, background: 'rgba(0,0,0,0.06)', borderRadius: 2 }} />
                   </div>
                 </div>
-              </article>
-            );
-          })}
-          <p className="muted" style={{ fontSize: 15, marginTop: 24 }}>
-            추천은 설문을 바탕으로 네블 판매 상품만 골라 드려요. 옵션이 있는 상품은 상품 페이지에서 골라 담을 수 있어요.
-            {result.via === 'heuristic' ? ' (연결이 불안정해 취향 매칭으로 골랐어요.)' : ''}
-          </p>
+              ))}
+              <style>{`@keyframes recommendPulse{0%,100%{opacity:.4}50%{opacity:.7}}`}</style>
+            </div>
+          )}
+          {result && (
+            <>
+              {result.summary && (
+                <p className="kr-sans" style={{ fontSize: 20, margin: '14px 0 36px', maxWidth: 640 }}>
+                  {result.summary}
+                </p>
+              )}
+              {result.picks.map((p, i) => {
+                const href = p.href || `/products/${p.id}`;
+                return (
+                  <article key={p.id} className="lcard">
+                    <Link href={href} className="lph" aria-label={p.name}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={p.imageUrl || moodProductPhoto(p.kind || 'refill', p.name)}
+                        alt={p.name}
+                        loading="lazy"
+                      />
+                    </Link>
+                    <div>
+                      <div className="cap">
+                        {String(i + 1).padStart(2, '0')} / PICK
+                        {p.scentFamily ? ` · ${p.scentFamily}` : ''}
+                      </div>
+                      <h2 className="kr-serif" style={{ fontSize: 'clamp(30px,3.6vw,48px)' }}>
+                        <Link href={href} style={{ color: 'inherit', textDecoration: 'none' }}>
+                          {p.name}
+                        </Link>
+                      </h2>
+                      {p.tagline && (
+                        <p className="muted" style={{ fontSize: 15, marginTop: 4 }}>
+                          {p.tagline}
+                        </p>
+                      )}
+                      {p.reason && (
+                        <p className="d" style={{ fontSize: 15 }}>
+                          {p.reason}
+                        </p>
+                      )}
+                      <div className="lc-bottom">
+                        <span className="price">{won(p.price)}</span>
+                        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                          {added[p.id] && (
+                            <span className="muted" style={{ fontSize: 15 }}>
+                              {added[p.id]}
+                            </span>
+                          )}
+                          <Link href={href} className="btn-o btn-ink" style={{ padding: '10px 14px' }}>
+                            <span>상품 보기</span>
+                            <span>↗</span>
+                          </Link>
+                          <button type="button" className="btn-s" onClick={() => void addToCart(p)}>
+                            <span>바로 담기</span>
+                            <span>+</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+              <p className="muted" style={{ fontSize: 15, marginTop: 24 }}>
+                추천은 설문을 바탕으로 네블 판매 상품만 골라 드려요. 옵션이 있는 상품은 상품 페이지에서 골라 담을 수 있어요.
+                {result.via === 'heuristic' ? ' (연결이 불안정해 취향 매칭으로 골랐어요.)' : ''}
+              </p>
+            </>
+          )}
         </div>
       )}
     </div>
